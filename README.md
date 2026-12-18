@@ -1,74 +1,34 @@
-# 📒 guestbook — стартовый репозиторий воркшопа
+# 📒 Guestbook
 
-Небольшая **гостевая книга** на FastAPI: можно оставить сообщение и посмотреть все оставленные. Данные хранятся в PostgreSQL.
+Гостевая книга на FastAPI + PostgreSQL с полным путём в прод: CI, образы в ghcr.io, релизы по тегам, откат.
 
-## Что умеет
+## Эндпоинты
 
 - `GET /` — приветствие
-- `GET /health` — проверка «жив ли сервис»
-- `GET /messages` — список сообщений (новые сверху)
-- `POST /messages` — добавить сообщение: тело `{"author": "...", "text": "..."}`
+- `GET /health` — статус и версия
+- `GET /messages` — сообщения (новые сверху)
+- `POST /messages` — `{"author": "...", "text": "..."}`
 
-## Текущее состояние: «работает у меня»
-
-Честно предупреждаем: сейчас проект заводится только у автора и только если звёзды сошлись. А именно:
-
-- зависимости лежат в `requirements.txt` и никак не зафиксированы;
-- адрес базы и **пароль зашиты прямо в `main.py`**;
-- нет ни `Dockerfile`, ни `compose.yaml` — базу нужно поднимать и настраивать руками;
-- нет `.gitignore`, нет `.env`.
-
-Вот как автор запускает это у себя (и почему так оставлять нельзя):
+## Быстрый старт
 
 ```bash
-pip install -r requirements.txt
-# ... где-то локально поднят PostgreSQL с базой guestbook и тем самым паролем из кода ...
-uvicorn main:app
+cp .env.example .env        # задайте свой пароль в двух местах
+docker compose up -d --build
+curl localhost:8000/health
 ```
 
-## 🎯 Ваша задача
-
-**Нужно получить** тот же проект, доведённый до прода:
-
-- зависимости зафиксированы через **uv** (`pyproject.toml` + `uv.lock`), версия Python закреплена;
-- есть **Dockerfile** и **.dockerignore**, образ собирается;
-- есть **compose.yaml**, поднимающий приложение **и** PostgreSQL одной командой, с правильным порядком запуска и хранением данных;
-- настройки собраны в один конфиг на **pydantic-settings**, в коде нет `os.environ` вразнобой;
-- **секретов нет ни в коде, ни в коммите**: они живут в `.env` (в `.gitignore`), а в репозитории лежит `.env.example`.
-
-**Бизнес-логику менять не нужно** (эндпоинты и SQL уже работают) — вы работаете с упаковкой, конфигурацией и запуском.
-
-## 🚀 Как начать
-
-1. Форкните репозиторий воркшопа к себе (кнопка **Fork**).
-2. Склонируйте форк и заведите рабочую ветку:
+## Разработка
 
 ```bash
-git clone https://github.com/ВАШ-ЛОГИН/guestbook-workshop.git
-cd guestbook-workshop
-git switch -c to-prod
+uv sync
+uv run ruff check . && uv run ruff format --check .
+uv run pytest
 ```
 
-3. Выполнить задание, сверяясь с критериями.
+## Релизы и деплой
 
-## ✅ Критерии готовности
-
-- [ ] Зависимости на **uv**: есть `pyproject.toml` и `uv.lock`, `requirements.txt` удалён, версия Python закреплена (`.python-version`)
-- [ ] Есть **`.gitignore`** с `.venv`, `.env`, `__pycache__`
-- [ ] Настройки собраны в **`config.py`** (pydantic-settings); в `main.py` нет зашитых адреса и пароля
-- [ ] Секретов нет ни в коде, ни в коммите: `.env` в `.gitignore`, в репозитории есть **`.env.example`**, в `compose.yaml` пароль через **`${...}`**
-- [ ] Есть **`Dockerfile`** (зависимости ставятся до кода, `--host 0.0.0.0`) и **`.dockerignore`** (без `.env`, `.git`, `.venv`)
-- [ ] **`compose.yaml`** поднимает `app` + `db`; наружу проброшен только `app`; есть `depends_on: service_healthy`, `healthcheck` и `volume`
-- [ ] **Приёмочный тест пройден:** сообщение добавляется, отображается и переживает `down`/`up`
-- [ ] `git grep -i supersecret` не находит ничего; работа влита в `main` через merge
-
-## 🏁 Как завершить
-
-```bash
-git add .
-git commit -m "chore: гостевая книга доведена до прода (uv, Docker, Compose, конфиг)"
-git switch main
-git merge to-prod
-git push -u origin main
-```
-
+- Push в `main` → CI (`check`) → образ `:latest` в Packages.
+- Тег `vX.Y.Z` → образ с этим тегом.
+- Выкат версии: `APP_VERSION=v1.1.0 docker compose pull app && APP_VERSION=v1.1.0 docker compose up -d app`
+- Откат: то же самое с предыдущим тегом. Подробности и аварийные действия: [RUNBOOK.md](RUNBOOK.md).
+- История версий: [CHANGELOG.md](CHANGELOG.md).

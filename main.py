@@ -36,7 +36,7 @@ def index():
 
 @app.get("/health")
 def health():
-    return {"status": "ok"}
+    return {"status": "ok", "version": settings.version}
 
 
 @app.get("/messages")
