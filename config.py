@@ -6,7 +6,7 @@ class Settings(BaseSettings):
 
     database_url: str
     version: str = "dev"
-    greeting: str = "Добро пожаловать в гостевую книгу!"
+    greeting: str = "Добро пожаловать в гостевую книгу v1.1!"
 
 
 settings = Settings()
